@@ -9,10 +9,10 @@
  *   (il disparaît à la fermeture de l'onglet) et régénéré au retrait du consentement.
  */
 import { supabase } from "@/integrations/supabase/client";
-import { getStoredConsent } from "@/lib/legal";
+import { getStoredConsent, CONSENT_CHANGED_EVENT } from "@/lib/legal";
 
 const SESSION_KEY = "bb_analytics_session";
-export const CONSENT_CHANGED_EVENT = "bb:consent-changed";
+export { CONSENT_CHANGED_EVENT };
 
 export const hasAnalyticsConsent = () => getStoredConsent()?.consent.analytics === true;
 
@@ -26,7 +26,7 @@ const getSessionId = () => {
     }
     return id;
   } catch {
-    return "ephemeral";
+    return crypto.randomUUID();
   }
 };
 
@@ -39,7 +39,12 @@ export const resetAnalyticsSession = () => {
 };
 
 /** Supprime tout identifiant d'URL susceptible d'être personnel (token, email…). */
-const sanitizePath = (path: string) => path.split("?")[0].split("#")[0];
+const sanitizePath = (path: string) => {
+  const clean = path.split("?")[0].split("#")[0];
+  if (clean.startsWith("/article/")) return "/article/:slug";
+  const known = ["/", "/home", "/onboarding", "/login", "/signup", "/reset-password", "/dashboard", "/tracking", "/contents", "/profile", "/assistant", "/reminders", "/notifications", "/notification-settings", "/appointments", "/my-appointments", "/calendar", "/news", "/documents", "/child-profile", "/coparenting", "/coparenting/accept", "/messages", "/saved-contents", "/teleconsultation", "/document-audit", "/legal/cgu", "/legal/mentions-legales", "/legal/confidentialite", "/legal/rgpd"];
+  return known.includes(clean) ? clean : "/other";
+};
 
 export const trackEvent = async (
   event: string,
@@ -48,12 +53,13 @@ export const trackEvent = async (
 ) => {
   if (!hasAnalyticsConsent()) return;
   try {
-    await supabase.from("analytics_events").insert({
+    const { error } = await supabase.from("analytics_events").insert({
       session_id: getSessionId(),
       event,
       path: sanitizePath(path),
       properties,
     });
+    if (error) throw error;
   } catch (e) {
     // La mesure d'audience ne doit jamais bloquer l'usage de l'application.
     console.warn("analytics event dropped", e);

@@ -2,7 +2,9 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChildren, useChildAge } from "@/hooks/useChildren";
 import { useAppointments } from "@/hooks/useAppointments";
-import { Baby, ChevronRight, Sparkles, Calendar, Clock, CalendarDays, Newspaper, MessageCircle, Users } from "lucide-react";
+import { Baby, ChevronRight, Sparkles, Calendar, Clock, CalendarDays, Newspaper, MessageCircle, Users, Bell } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { isUpcomingAppointment } from "@/lib/appointmentSchedule";
 import { motion } from "framer-motion";
 import { format, parseISO, isFuture, isToday, isTomorrow } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -21,7 +23,7 @@ const Home = () => {
   const greeting = hour < 12 ? "Bonjour" : hour < 18 ? "Bon après-midi" : "Bonsoir";
 
   const upcomingAppts = appointments
-    .filter((a) => a.visit_date && a.status !== "done" && isFuture(parseISO(a.visit_date)))
+    .filter((a) => isUpcomingAppointment(a))
     .slice(0, 3);
 
   const formatApptDate = (dateStr: string, visitTime?: string | null) => {
@@ -34,7 +36,7 @@ const Home = () => {
 
   return (
     <PageTransition>
-      <div className="h-[calc(100dvh-5rem)] flex flex-col relative overflow-hidden">
+      <div className="min-h-[calc(100dvh-5rem)] flex flex-col relative overflow-x-hidden">
         {/* Background gradient */}
         <div className="absolute inset-0 bg-gradient-to-b from-accent via-background to-background" />
 
@@ -51,7 +53,7 @@ const Home = () => {
         />
 
         {/* Content */}
-        <div className="relative flex-1 flex flex-col items-center justify-center px-8 text-center z-10">
+        <div className="relative flex-1 flex flex-col items-center justify-center px-6 py-6 text-center z-10">
           {/* Avatar */}
           <motion.div
             initial={{ scale: 0, opacity: 0 }}
@@ -137,7 +139,7 @@ const Home = () => {
                       <div className="flex items-center gap-1">
                         <Clock className="w-3 h-3 text-muted-foreground" />
                         <span className="text-[11px] text-muted-foreground">
-                          {formatApptDate(rdv.visit_date!, rdv.visit_time)}
+                          {rdv.visit_date ? formatApptDate(rdv.visit_date, rdv.visit_time) : "À planifier"}
                         </span>
                       </div>
                     </div>
@@ -156,6 +158,9 @@ const Home = () => {
               transition={{ delay: 0.62, duration: 0.5 }}
               className="mt-3 w-full max-w-sm grid grid-cols-2 gap-2"
             >
+              <Button variant="outline" className="col-span-2 min-h-11" onClick={() => navigate("/reminders")}>
+                <Bell /> Mes rappels et historique
+              </Button>
               <button
                 onClick={() => navigate("/calendar")}
                 className="bg-card/80 backdrop-blur-sm rounded-2xl border border-border/50 p-3 flex items-center gap-2.5 text-left active:scale-[0.97] transition-transform"

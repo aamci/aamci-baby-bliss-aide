@@ -44,6 +44,8 @@ import Rgpd from "./pages/legal/Rgpd";
 import CookieBanner from "./components/legal/CookieBanner";
 import AppLayout from "./components/AppLayout";
 import NotFound from "./pages/NotFound";
+import AnalyticsTracker from "./components/AnalyticsTracker";
+import Reminders from "./pages/Reminders";
 
 const queryClient = new QueryClient();
 
@@ -54,6 +56,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
+          <AnalyticsTracker />
           <Routes>
             <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/login" element={<Login />} />
@@ -67,6 +70,7 @@ const App = () => (
             <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
               <Route path="/home" element={<Home />} />
               <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/reminders" element={<Reminders />} />
               <Route path="/contents" element={<Contents />} />
               <Route path="/tracking" element={<Tracking />} />
               <Route path="/appointments" element={<Appointments />} />

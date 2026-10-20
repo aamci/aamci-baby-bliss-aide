@@ -173,13 +173,13 @@ export const computeReminders = (
 };
 
 export const useReminders = (childId?: string) => {
-  const { data: children = [] } = useChildren();
+  const { data: children = [], isLoading: childrenLoading, isError: childrenError } = useChildren();
   const scoped = useMemo(
     () => (childId ? children.filter((c) => c.id === childId) : children),
     [children, childId]
   );
   const childIds = useMemo(() => scoped.map((c) => c.id), [scoped]);
-  const { data: states = [], isLoading } = useReminderStates(childIds);
+  const { data: states = [], isLoading, isError: statesError } = useReminderStates(childIds);
 
   const reminders = useMemo<Reminder[]>(() => computeReminders(scoped, states), [scoped, states]);
 
@@ -187,5 +187,5 @@ export const useReminders = (childId?: string) => {
   const upcoming = reminders.filter((r) => !r.isActionable && r.phase !== "done");
   const done = reminders.filter((r) => r.phase === "done");
 
-  return { reminders, active, upcoming, done, isLoading, hasChild: scoped.length > 0 };
+  return { reminders, active, upcoming, done, isLoading: childrenLoading || isLoading, isError: childrenError || statesError, hasChild: scoped.length > 0 };
 };
