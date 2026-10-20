@@ -21,10 +21,13 @@ export const useChildren = () => {
   return useQuery({
     queryKey: ["children", user?.id],
     queryFn: async () => {
-      const { data: memberships } = await supabase
+      if (!user) return [];
+      const { data: memberships, error: membershipError } = await supabase
         .from("child_parents")
         .select("child_id")
-        .eq("parent_id", user!.id);
+        .eq("parent_id", user.id);
+
+      if (membershipError) throw membershipError;
 
       if (!memberships?.length) return [];
 
@@ -47,6 +50,7 @@ export const useCreateChild = () => {
 
   return useMutation({
     mutationFn: async (child: Omit<Child, "id">) => {
+      if (!user) throw new Error("Connectez-vous pour ajouter un enfant.");
       // Create child
       const { data, error } = await supabase
         .from("children")
@@ -55,11 +59,7 @@ export const useCreateChild = () => {
         .single();
       if (error) throw error;
 
-      // Link to parent
-      const { error: linkError } = await supabase
-        .from("child_parents")
-        .insert({ child_id: data.id, parent_id: user!.id, role: "parent" });
-      if (linkError) throw linkError;
+      // The link_child_creator trigger creates the membership atomically.
 
       return data;
     },
@@ -94,19 +94,14 @@ export const useDeleteChild = () => {
 
   return useMutation({
     mutationFn: async (childId: string) => {
-      // Best-effort cleanup of related rows (RLS allows parents)
-      await supabase.from("visits").delete().eq("child_id", childId);
-      await supabase.from("vaccines").delete().eq("child_id", childId);
-      await supabase.from("milestones").delete().eq("child_id", childId);
-      await supabase.from("measurements").delete().eq("child_id", childId);
-      await supabase.from("documents").delete().eq("child_id", childId);
-      await supabase.from("child_parents").delete().eq("child_id", childId);
-      const { error } = await supabase.from("children").delete().eq("id", childId);
+      // Keep parent access intact until the database cascades the deletion.
+      const { data, error } = await supabase.from("children").delete().eq("id", childId).select("id").single();
       if (error) throw error;
+      if (!data) throw new Error("La suppression n’a pas été confirmée.");
       return childId;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["children"] });
+      queryClient.invalidateQueries();
     },
   });
 };

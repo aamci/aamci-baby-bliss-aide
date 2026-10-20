@@ -8,6 +8,7 @@ import ListenButton from "@/components/ListenButton";
 import { useReminders, useSetReminderState, type Reminder } from "@/hooks/useReminders";
 import { CARE_TYPE_LABEL } from "@/lib/carePlan";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 
 const PHASE_STYLE: Record<string, { chip: string; label: string; card: string }> = {
   open: { chip: "bg-medical-light-green text-success", label: "C'est le moment", card: "border-l-4 border-success" },
@@ -138,6 +139,7 @@ const Notifications = () => {
         </div>
 
         <div className="px-4 space-y-5">
+          <Button variant="outline" className="w-full min-h-11" onClick={() => navigate("/reminders")}>Tous mes rappels et leur historique</Button>
           {!hasChild && !isLoading && (
             <button className="medical-card w-full text-left space-y-2 bg-accent" onClick={() => navigate("/child-profile")}>
               <Baby className="w-8 h-8 text-primary" aria-hidden="true" />
