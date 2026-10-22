@@ -14,7 +14,7 @@ const anon = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 
 const RANDOM_UUID = "00000000-0000-0000-0000-000000000000";
 
-const networkAvailable = async (context) => {
+const networkAvailable = async () => {
   try {
     const r = await fetch(`${SUPABASE_URL}/auth/v1/health`, {
       headers: { apikey: SUPABASE_ANON_KEY },

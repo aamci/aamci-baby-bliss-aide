@@ -17,7 +17,7 @@ const FOREIGN_CHILD = "11111111-1111-1111-1111-111111111111";
 const FOREIGN_DOC = "22222222-2222-2222-2222-222222222222";
 const FOREIGN_USER = "33333333-3333-3333-3333-333333333333";
 
-const networkAvailable = async (context) => {
+const networkAvailable = async () => {
   try {
     const r = await fetch(`${SUPABASE_URL}/auth/v1/health`, {
       headers: { apikey: SUPABASE_ANON_KEY },
