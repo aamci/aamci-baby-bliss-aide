@@ -14,7 +14,7 @@ const anon = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 
 const RANDOM_UUID = "00000000-0000-0000-0000-000000000000";
 
-const networkAvailable = async () => {
+const networkAvailable = async (context) => {
   try {
     const r = await fetch(`${SUPABASE_URL}/auth/v1/health`, {
       headers: { apikey: SUPABASE_ANON_KEY },
@@ -26,8 +26,8 @@ const networkAvailable = async () => {
 };
 
 describe("document_audit_logs RLS (integration)", () => {
-  it("denies anonymous SELECT on document_audit_logs", async () => {
-    if (!(await networkAvailable())) return;
+  it("denies anonymous SELECT on document_audit_logs", async (context) => {
+    if (!(await networkAvailable())) { context.skip(); return; }
     const { data, error } = await anon
       .from("document_audit_logs")
       .select("id")
@@ -36,8 +36,8 @@ describe("document_audit_logs RLS (integration)", () => {
     expect(error || (Array.isArray(data) && data.length === 0)).toBeTruthy();
   });
 
-  it("denies anonymous INSERT on document_audit_logs", async () => {
-    if (!(await networkAvailable())) return;
+  it("denies anonymous INSERT on document_audit_logs", async (context) => {
+    if (!(await networkAvailable())) { context.skip(); return; }
     const { error } = await anon.from("document_audit_logs").insert({
       user_id: RANDOM_UUID,
       child_id: RANDOM_UUID,
@@ -47,14 +47,14 @@ describe("document_audit_logs RLS (integration)", () => {
     expect(error).not.toBeNull();
   });
 
-  it("denies anonymous SELECT on documents", async () => {
-    if (!(await networkAvailable())) return;
+  it("denies anonymous SELECT on documents", async (context) => {
+    if (!(await networkAvailable())) { context.skip(); return; }
     const { data, error } = await anon.from("documents").select("id").limit(1);
     expect(error || (Array.isArray(data) && data.length === 0)).toBeTruthy();
   });
 
-  it("denies anonymous INSERT on documents", async () => {
-    if (!(await networkAvailable())) return;
+  it("denies anonymous INSERT on documents", async (context) => {
+    if (!(await networkAvailable())) { context.skip(); return; }
     const { error } = await anon.from("documents").insert({
       child_id: RANDOM_UUID,
       uploaded_by: RANDOM_UUID,

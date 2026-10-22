@@ -9,16 +9,17 @@ import {
 } from "./helpers/testAccounts";
 
 describe("signup → profile persistence", () => {
-  it("creates a profiles row at signup and returns it after login", async () => {
+  it("creates a profiles row at signup and returns it after login", async (context) => {
     if (!hasServiceRole() || !(await networkAvailable())) {
-      console.warn("SKIP: SUPABASE_SERVICE_ROLE_KEY not set or network unavailable");
+      context.skip();
       return;
     }
     const account = await createTestAccount();
     try {
       // Trigger handle_new_user runs synchronously on INSERT INTO auth.users.
       // Verify the profile row exists with the metadata we sent.
-      const admin = adminClient()!;
+      const admin = adminClient();
+      if (!admin) throw new Error("Integration credentials unavailable");
       const { data: profile, error: pErr } = await admin
         .from("profiles")
         .select("id, first_name, last_name")
