@@ -93,7 +93,7 @@ const ReminderCard = ({ reminder, onDone, onSnooze }: { reminder: Reminder; onDo
 
 const Notifications = () => {
   const navigate = useNavigate();
-  const { active, upcoming, done, hasChild, isLoading } = useReminders();
+  const { active, upcoming, done, hasChild, isLoading, isError } = useReminders();
   const setState = useSetReminderState();
 
   const markDone = (r: Reminder) =>
@@ -104,7 +104,7 @@ const Notifications = () => {
         status: "done",
         completed_at: new Date().toISOString().split("T")[0],
       },
-      { onSuccess: () => toast.success("Bien noté, c'est fait 🎉") }
+      { onSuccess: () => toast.success("Bien noté, c'est fait 🎉"), onError: () => toast.error("L’enregistrement a échoué. Réessayez.") }
     );
 
   const snooze = (r: Reminder) =>
@@ -115,7 +115,7 @@ const Notifications = () => {
         status: "snoozed",
         snoozed_until: addDays(new Date(), 14).toISOString().split("T")[0],
       },
-      { onSuccess: () => toast.success("On vous le rappellera dans 2 semaines, sans pression") }
+      { onSuccess: () => toast.success("On vous le rappellera dans 2 semaines, sans pression"), onError: () => toast.error("Le report n’a pas été enregistré. Réessayez.") }
     );
 
   return (
@@ -140,6 +140,8 @@ const Notifications = () => {
 
         <div className="px-4 space-y-5">
           <Button variant="outline" className="w-full min-h-11" onClick={() => navigate("/reminders")}>Tous mes rappels et leur historique</Button>
+          {isLoading && <p role="status" className="text-sm text-muted-foreground">Chargement des rappels…</p>}
+          {isError && <p role="alert" className="text-sm text-destructive">Les rappels n’ont pas pu être chargés. Réessayez en rouvrant cette page.</p>}
           {!hasChild && !isLoading && (
             <button className="medical-card w-full text-left space-y-2 bg-accent" onClick={() => navigate("/child-profile")}>
               <Baby className="w-8 h-8 text-primary" aria-hidden="true" />

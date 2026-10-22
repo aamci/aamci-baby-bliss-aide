@@ -16,7 +16,7 @@ const Reminders = () => {
   const { user } = useAuth();
   const [childId, setChildId] = useState("");
   const { data: children = [], isLoading: childrenLoading, isError: childrenError } = useChildren();
-  const { active, upcoming, done, isLoading } = useReminders(childId || undefined);
+  const { active, upcoming, done, isLoading, isError: remindersError } = useReminders(childId || undefined);
   const history = useQuery({
     queryKey: ["notification-history", user?.id, childId],
     enabled: !!user,
@@ -52,6 +52,7 @@ const Reminders = () => {
         ))}
       </div>
       {childrenError && <p role="alert" className="text-sm text-destructive">Impossible de charger vos enfants. Réessayez en rouvrant cette page.</p>}
+      {remindersError && !childrenError && <p role="alert" className="text-sm text-destructive">Certains états de rappel n’ont pas pu être chargés. Réessayez en rouvrant cette page.</p>}
       {loading && <p role="status" className="text-sm text-muted-foreground">Chargement des rappels…</p>}
       {!loading && !childrenError && children.length === 0 && <Button variant="outline" onClick={() => navigate("/child-profile")}>Ajouter mon enfant</Button>}
       <Tabs defaultValue="upcoming">
