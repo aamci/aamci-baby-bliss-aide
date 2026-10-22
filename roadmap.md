@@ -1,7 +1,10 @@
 # Finalisation BébéSanté
 
-- [ ] Terminer le consentement et la mesure d’audience, avec tests de retrait du consentement.
-- [ ] Ajouter le tableau de bord des rappels et l’historique personnel des notifications envoyées.
-- [ ] Corriger les rendez-vous du jour et les contenus coupés sur l’accueil.
-- [ ] Vérifier les tests et le parcours public dans le navigateur.
-- [ ] Identifier les blocages de production restants et préciser les vérifications impossibles.
+- [x] Terminer le consentement et la mesure d’audience, avec tests de retrait du consentement.
+- [x] Ajouter le tableau de bord des rappels et l’historique personnel des notifications envoyées.
+- [x] Corriger les rendez-vous du jour et les contenus coupés sur l’accueil.
+- [x] Vérifier les tests et le parcours public dans le navigateur.
+- [x] Identifier les blocages de production restants et préciser les vérifications impossibles.
+- [ ] Validation connectée de la persistance, suppression enfant et des invitations : session de test non disponible sur ce Supabase externe.
+- [ ] Authentification privée du planificateur push : configuration d’un secret partagé entre Supabase cron et la fonction requise.
+- [ ] Activer la protection des mots de passe compromis dans les réglages Auth Supabase.
