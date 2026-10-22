@@ -6,7 +6,7 @@ import { Baby, ChevronRight, Sparkles, Calendar, Clock, CalendarDays, Newspaper,
 import { Button } from "@/components/ui/button";
 import { isUpcomingAppointment } from "@/lib/appointmentSchedule";
 import { motion } from "framer-motion";
-import { format, parseISO, isFuture, isToday, isTomorrow } from "date-fns";
+import { format, parseISO, isToday, isTomorrow } from "date-fns";
 import { fr } from "date-fns/locale";
 import PageTransition from "@/components/PageTransition";
 

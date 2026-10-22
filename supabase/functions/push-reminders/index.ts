@@ -3,10 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { sendWebPush } from "./webpush.ts";
 import { CARE_PLAN } from "./carePlan.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 const DAY = 86400000;
 const addDays = (d: Date, n: number) => new Date(d.getTime() + n * DAY);
@@ -58,12 +55,15 @@ Deno.serve(async (req) => {
     const today = new Date(now);
     today.setHours(0, 0, 0, 0);
 
-    const [{ data: links }, { data: children }, { data: visits }, { data: states }] = await Promise.all([
+    const initial = await Promise.all([
       supabase.from("child_parents").select("child_id, parent_id"),
       supabase.from("children").select("id, first_name, birth_date"),
       supabase.from("visits").select("id, child_id, name, doctor_name, visit_date, visit_time, status").eq("status", "upcoming"),
       supabase.from("reminder_states").select("child_id, reminder_key, status, snoozed_until"),
     ]);
+
+    for (const result of initial) if (result.error) throw result.error;
+    const [{ data: links }, { data: children }, { data: visits }, { data: states }] = initial;
 
     const childById = new Map((children ?? []).map((c) => [c.id, c]));
     const parentsOf = new Map<string, string[]>();
@@ -155,11 +155,14 @@ Deno.serve(async (req) => {
     }
 
     const userIds = [...new Set(messages.map((m) => m.userId))];
-    const [{ data: prefsRows }, { data: subs }, { data: alreadySent }] = await Promise.all([
+    const deliveryInputs = await Promise.all([
       supabase.from("notification_preferences").select("*").in("user_id", userIds),
       supabase.from("push_subscriptions").select("*").in("user_id", userIds),
       supabase.from("push_notification_log").select("user_id, dedupe_key").in("user_id", userIds),
     ]);
+
+    for (const result of deliveryInputs) if (result.error) throw result.error;
+    const [{ data: prefsRows }, { data: subs }, { data: alreadySent }] = deliveryInputs;
 
     const prefsByUser = new Map((prefsRows ?? []).map((p) => [p.user_id, p]));
     const subsByUser = new Map<string, typeof subs>();
@@ -207,7 +210,7 @@ Deno.serve(async (req) => {
       if (delivered) {
         sent++;
         sentSet.add(`${m.userId}|${m.dedupeKey}`);
-        await supabase.from("push_notification_log").insert({
+        const { error: logError } = await supabase.from("push_notification_log").insert({
           user_id: m.userId,
           child_id: m.childId,
           dedupe_key: m.dedupeKey,
@@ -215,6 +218,7 @@ Deno.serve(async (req) => {
           body: m.body,
           url: m.url,
         });
+        if (logError) throw logError;
       }
     }
 

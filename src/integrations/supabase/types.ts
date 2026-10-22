@@ -1106,7 +1106,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      accept_coparent_invite: { Args: { _token: string }; Returns: string }
+      accept_coparent_invite: {
+        Args: {
+          _email: string
+          _phone: string
+          _token: string
+          _user_id: string
+        }
+        Returns: string
+      }
       is_child_parent: {
         Args: { _child_id: string; _user_id: string }
         Returns: boolean

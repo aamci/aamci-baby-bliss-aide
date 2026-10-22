@@ -19,15 +19,16 @@ import {
  * where child_id in (...)`) — but through the RLS-scoped anon client.
  */
 describe("document audit log — end-to-end", () => {
-  it("records upload/download/delete and isolates logs per parent", async () => {
+  it("records upload/download/delete and isolates logs per parent", async (context) => {
     if (!hasServiceRole() || !(await networkAvailable())) {
-      console.warn("SKIP: SUPABASE_SERVICE_ROLE_KEY not set or network unavailable");
+      context.skip();
       return;
     }
 
     const parentA = await createTestAccount();
     const parentB = await createTestAccount();
-    const admin = adminClient()!;
+    const admin = adminClient();
+      if (!admin) throw new Error("Integration credentials unavailable");
 
     try {
       const clientA = await signInAs(parentA);
@@ -37,7 +38,6 @@ describe("document audit log — end-to-end", () => {
         .from("children")
         .insert({
           first_name: "Audit",
-          last_name: "Kid",
           birth_date: "2024-01-01",
           gender: "M",
         })

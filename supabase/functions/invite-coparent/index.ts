@@ -1,10 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { z } from "npm:zod@3";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -15,7 +12,8 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    const authHeader = req.headers.get("Authorization")!;
+    const authHeader = req.headers.get("Authorization") ?? "";
+    if (!authHeader.startsWith("Bearer ")) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
     const token = authHeader.replace("Bearer ", "");
     const { data: { user }, error: authErr } = await createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -30,7 +28,9 @@ serve(async (req) => {
 
     // POST = create invite
     if (req.method === "POST") {
-      const { child_id, invite_email, invite_phone } = await req.json();
+      const parsed = z.object({ child_id: z.string().uuid(), invite_email: z.string().trim().email().max(255).optional().or(z.literal("")), invite_phone: z.string().regex(/^\+?[0-9 ()-]{6,25}$/).optional().or(z.literal("")) }).safeParse(await req.json());
+      if (!parsed.success) return new Response(JSON.stringify({ error: "Invitation invalide" }), { status: 400, headers: corsHeaders });
+      const { child_id, invite_email, invite_phone } = parsed.data;
 
       if (!child_id || (!invite_email && !invite_phone)) {
         return new Response(JSON.stringify({ error: "child_id and email/phone required" }), { status: 400, headers: corsHeaders });
@@ -60,7 +60,7 @@ serve(async (req) => {
       return new Response(JSON.stringify({
         success: true,
         invite: data,
-        invite_link: `${Deno.env.get("SUPABASE_URL")}/functions/v1/invite-coparent?action=accept&token=${inviteToken}`,
+        invite_link: `https://parent-bliss-aide.lovable.app/coparenting/accept?token=${inviteToken}`,
       }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
@@ -70,40 +70,20 @@ serve(async (req) => {
       const inviteToken = url.searchParams.get("token");
 
       if (action === "accept" && inviteToken) {
-        // Find the invite
-        const { data: invite, error: findErr } = await supabase
-          .from("co_parent_invites")
-          .select("*")
-          .eq("token", inviteToken)
-          .eq("status", "pending")
-          .single();
-
-        if (findErr || !invite) {
-          return new Response(JSON.stringify({ error: "Invitation invalide ou expirée" }), { status: 404, headers: corsHeaders });
+        if (!z.string().uuid().safeParse(inviteToken).success) {
+          return new Response(JSON.stringify({ error: "Invitation invalide" }), { status: 400, headers: corsHeaders });
         }
-
-        // Check not expired
-        if (new Date(invite.expires_at) < new Date()) {
-          await supabase.from("co_parent_invites").update({ status: "expired" }).eq("id", invite.id);
-          return new Response(JSON.stringify({ error: "Invitation expirée" }), { status: 410, headers: corsHeaders });
-        }
-
-        // Add to child_parents
-        const { error: linkErr } = await supabase.from("child_parents").insert({
-          child_id: invite.child_id,
-          parent_id: user.id,
-          role: "coparent",
+        const { error: acceptError } = await supabase.rpc("accept_coparent_invite", {
+          _token: inviteToken,
+          _user_id: user.id,
+          _email: user.email_confirmed_at ? user.email ?? "" : "",
+          _phone: user.phone_confirmed_at ? user.phone ?? "" : "",
         });
-
-        if (linkErr) {
-          if (linkErr.code === "23505") {
-            return new Response(JSON.stringify({ error: "Vous êtes déjà parent de cet enfant" }), { status: 409, headers: corsHeaders });
-          }
-          return new Response(JSON.stringify({ error: linkErr.message }), { status: 500, headers: corsHeaders });
+        if (acceptError) {
+          return new Response(JSON.stringify({ error: acceptError.message }), {
+            status: acceptError.code === "42501" ? 403 : 400, headers: corsHeaders,
+          });
         }
-
-        // Mark invite as accepted
-        await supabase.from("co_parent_invites").update({ status: "accepted" }).eq("id", invite.id);
 
         return new Response(JSON.stringify({ success: true, message: "Vous avez été ajouté comme co-parent !" }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -113,6 +93,6 @@ serve(async (req) => {
 
     return new Response(JSON.stringify({ error: "Invalid request" }), { status: 400, headers: corsHeaders });
   } catch (e) {
-    return new Response(JSON.stringify({ error: e.message }), { status: 500, headers: corsHeaders });
+    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Erreur inattendue" }), { status: 500, headers: corsHeaders });
   }
 });

@@ -29,8 +29,8 @@ const networkAvailable = async () => {
 };
 
 describe("documents cross-user RLS (no parent-child relation)", () => {
-  it("READ: refuses to return documents of a child the caller does not parent", async () => {
-    if (!(await networkAvailable())) return;
+  it("READ: refuses to return documents of a child the caller does not parent", async (context) => {
+    if (!(await networkAvailable())) { context.skip(); return; }
     const { data, error } = await anon
       .from("documents")
       .select("id, file_path")
@@ -38,8 +38,8 @@ describe("documents cross-user RLS (no parent-child relation)", () => {
     expect(error || (Array.isArray(data) && data.length === 0)).toBeTruthy();
   });
 
-  it("DOWNLOAD: refuses to create a signed URL for a foreign document path", async () => {
-    if (!(await networkAvailable())) return;
+  it("DOWNLOAD: refuses to create a signed URL for a foreign document path", async (context) => {
+    if (!(await networkAvailable())) { context.skip(); return; }
     const { data, error } = await anon.storage
       .from("medical-documents")
       .createSignedUrl(`${FOREIGN_USER}/${FOREIGN_CHILD}/secret.pdf`, 60);
@@ -48,8 +48,8 @@ describe("documents cross-user RLS (no parent-child relation)", () => {
     expect(data?.signedUrl).toBeFalsy();
   });
 
-  it("DELETE: refuses to delete a document row of a foreign child", async () => {
-    if (!(await networkAvailable())) return;
+  it("DELETE: refuses to delete a document row of a foreign child", async (context) => {
+    if (!(await networkAvailable())) { context.skip(); return; }
     const { error, count } = await anon
       .from("documents")
       .delete({ count: "exact" })
@@ -58,8 +58,8 @@ describe("documents cross-user RLS (no parent-child relation)", () => {
     expect(error !== null || count === 0 || count === null).toBe(true);
   });
 
-  it("INSERT: refuses to insert a document for a child the caller does not parent", async () => {
-    if (!(await networkAvailable())) return;
+  it("INSERT: refuses to insert a document for a child the caller does not parent", async (context) => {
+    if (!(await networkAvailable())) { context.skip(); return; }
     const { error } = await anon.from("documents").insert({
       child_id: FOREIGN_CHILD,
       uploaded_by: FOREIGN_USER,
@@ -71,8 +71,8 @@ describe("documents cross-user RLS (no parent-child relation)", () => {
     expect(error).not.toBeNull();
   });
 
-  it("AUDIT: refuses to insert an audit log targeting a foreign child", async () => {
-    if (!(await networkAvailable())) return;
+  it("AUDIT: refuses to insert an audit log targeting a foreign child", async (context) => {
+    if (!(await networkAvailable())) { context.skip(); return; }
     const { error } = await anon.from("document_audit_logs").insert({
       user_id: FOREIGN_USER,
       child_id: FOREIGN_CHILD,

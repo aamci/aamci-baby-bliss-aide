@@ -13,9 +13,9 @@ import { CGU_VERSION, PRIVACY_VERSION, COOKIE_POLICY_VERSION } from "@/lib/legal
 const maybe = async () => (await networkAvailable()) && hasServiceRole();
 
 describe("Legal & consent persistence with RLS", () => {
-  it("records CGU acceptance scoped to the signing user (RLS enforced)", async () => {
+  it("records CGU acceptance scoped to the signing user (RLS enforced)", async (context) => {
     if (!(await maybe())) {
-      console.warn("Skipping — service role / network unavailable");
+      context.skip();
       return;
     }
     const a = await createTestAccount();
@@ -54,8 +54,8 @@ describe("Legal & consent persistence with RLS", () => {
     }
   });
 
-  it("allows anonymous consent logging but only owner can read", async () => {
-    if (!(await maybe())) return;
+  it("allows anonymous consent logging but only owner can read", async (context) => {
+    if (!(await maybe())) { context.skip(); return; }
     const anon = anonClient();
     const ins = await anon.from("consent_logs").insert({
       user_id: null,
@@ -72,8 +72,8 @@ describe("Legal & consent persistence with RLS", () => {
     expect(sel.data?.length ?? 0).toBe(0);
   });
 
-  it("user_consents: each user manages only their own row", async () => {
-    if (!(await maybe())) return;
+  it("user_consents: each user manages only their own row", async (context) => {
+    if (!(await maybe())) { context.skip(); return; }
     const a = await createTestAccount();
     const b = await createTestAccount();
     try {
@@ -103,8 +103,8 @@ describe("Legal & consent persistence with RLS", () => {
     }
   });
 
-  it("rgpd_requests: insert + read scoped to owner", async () => {
-    if (!(await maybe())) return;
+  it("rgpd_requests: insert + read scoped to owner", async (context) => {
+    if (!(await maybe())) { context.skip(); return; }
     const a = await createTestAccount();
     try {
       const ca = await signInAs(a);

@@ -1,0 +1,30 @@
+# État de finalisation
+
+## Livré
+
+- Mesure d’audience connectée au choix cookies et arrêt immédiat après retrait ; chemins privés/paramètres exclus des vues de page.
+- Page `/reminders` : enfants, prochaines étapes, étapes réalisées et 100 dernières notifications personnelles, avec chargement et erreurs explicites.
+- Accueil : rendez-vous du jour inclus, annulés/faits exclus, contenu défilable plutôt que coupé.
+- Création enfant : suppression du second ajout parent, déjà effectué atomiquement par le serveur.
+- Suppression enfant : aucune suppression préalable de la relation parent ; confirmation du résultat obligatoire.
+- Invitation : destinataire confirmé vérifié par le service, consommation et attribution atomiques, opération privilégiée inaccessible aux comptes publics/connectés directement.
+- Notification : erreurs de lecture et d’écriture remontées plutôt qu’ignorées.
+
+## Vérifié
+
+- 37 tests exécutés réussis ; 6 tests d’intégration explicitement ignorés faute de clé de service disponible.
+- Navigateur : aucun envoi analytics avant consentement ; un envoi après acceptation ; aucun nouvel envoi après refus ; identifiant de session effacé.
+- Connexion/inscription : aucun débordement horizontal ou vertical aux formats 950×639, 375×667, 320×568.
+- Route rappels protégée : redirection vers connexion sans session ; aucune erreur runtime durant ces vérifications.
+- Droits serveur consultés pour analytics et historique ; parent/enfant et cascades de suppression examinés.
+
+## Blocages et limites avant production
+
+1. **Push** : `verify_jwt=false` et aucun secret privé de planificateur vérifié. Le mécanisme de cron existant utilise une clé publique ; elle ne permet pas d’autoriser exclusivement le planificateur. Configurer une authentification privée coordonnée entre cron et fonction avant production. La livraison et l’écriture de l’historique ne garantissent pas une livraison exactement une fois en cas de concurrence ou de panne.
+2. **Validation connectée** : ce Supabase externe ne fournit pas de session de navigateur gérée. Inscription réelle → profil → connexion, actions rappels, invitation et suppression avec documents ne sont pas vérifiées de bout en bout. Les tests anonymes sur des identifiants inexistants ne prouvent pas l’isolation entre deux comptes réels.
+3. **Sécurité Auth** : protection des mots de passe compromis désactivée, signalée par le contrôle Supabase. À activer dans le tableau de bord.
+4. **Alertes préexistantes** : fonctions privilégiées exposées et objets visibles via GraphQL restent à examiner selon les droits réellement accordés ; visibilité du schéma ne signifie pas à elle seule fuite de données.
+5. **Conformité et services réels** : certification HDS/ISO, validation médicale des contenus, messagerie professionnelle, téléconsultation, envoi SMS/e-mail, quotas freemium et traitement effectif des demandes RGPD ne sont pas certifiés par cette passe.
+6. **Suppression documentaire** : la suppression des lignes n’efface pas automatiquement les fichiers Storage. Le nettoyage des fichiers et la conservation du journal d’audit nécessitent une stratégie serveur validée.
+
+Cette passe ne constitue pas une certification de production ni une garantie « zéro bug ».

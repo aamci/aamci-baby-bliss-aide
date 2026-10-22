@@ -1,4 +1,4 @@
-import { isToday, isFuture, parseISO } from "date-fns";
+import { parseISO } from "date-fns";
 
 export const isUpcomingAppointment = (appointment: { visit_date: string | null; status: string }, now = new Date()) => {
   if (!appointment.visit_date || ["done", "cancelled", "canceled"].includes(appointment.status)) return false;
