@@ -94,7 +94,23 @@ export const useDeleteChild = () => {
 
   return useMutation({
     mutationFn: async (childId: string) => {
-      // Keep parent access intact until the database cascades the deletion.
+      // Remove medical files from Storage first (while parent access still exists),
+      // log each deletion, then delete the child row (DB cascades the rest).
+      const { data: docs, error: docsErr } = await supabase
+        .from("documents").select("id, file_path, file_name").eq("child_id", childId);
+      if (docsErr) throw docsErr;
+      if (docs && docs.length) {
+        const { error: rmErr } = await supabase.storage
+          .from("medical-documents").remove(docs.map((d) => d.file_path));
+        if (rmErr) throw new Error("Impossible de supprimer les fichiers médicaux : " + rmErr.message);
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          await supabase.from("document_audit_logs").insert(docs.map((d) => ({
+            user_id: user.id, document_id: d.id, child_id: childId, action: "delete",
+            file_name: d.file_name, metadata: { reason: "child_deleted", file_path: d.file_path },
+          })));
+        }
+      }
       const { data, error } = await supabase.from("children").delete().eq("id", childId).select("id").single();
       if (error) throw error;
       if (!data) throw new Error("La suppression n’a pas été confirmée.");

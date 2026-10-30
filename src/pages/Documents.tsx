@@ -128,9 +128,12 @@ const Documents = () => {
   };
 
   const handleDelete = async (doc: Doc) => {
-    await supabase.storage.from("medical-documents").remove([doc.file_path]);
-    await supabase.from("documents").delete().eq("id", doc.id);
+    // Audit first (needs parent link + document context), then file, then row.
     await logAudit("delete", { id: doc.id, child_id: doc.child_id, file_name: doc.file_name });
+    const { error: rmErr } = await supabase.storage.from("medical-documents").remove([doc.file_path]);
+    if (rmErr) { toast.error("Échec de suppression du fichier : " + rmErr.message); return; }
+    const { error: delErr } = await supabase.from("documents").delete().eq("id", doc.id);
+    if (delErr) { toast.error("Échec de suppression du document : " + delErr.message); return; }
     toast.success("Document supprimé");
     fetchDocs();
   };
