@@ -28,6 +28,12 @@
 4. **Alertes préexistantes** : fonctions privilégiées exposées et objets visibles via GraphQL restent à examiner selon les droits réellement accordés ; visibilité du schéma ne signifie pas à elle seule fuite de données.
    Le dernier contrôle relève aussi la lecture globale des capsules/vidéos : cohérente pour un catalogue éditorial partagé, mais ces espaces ne doivent contenir aucune vidéo médicale privée d’un enfant.
 5. **Conformité et services réels** : certification HDS/ISO, validation médicale des contenus, messagerie professionnelle, téléconsultation, envoi SMS/e-mail, quotas freemium et traitement effectif des demandes RGPD ne sont pas certifiés par cette passe.
-6. **Suppression documentaire** : la suppression des lignes n’efface pas automatiquement les fichiers Storage. Le nettoyage des fichiers et la conservation du journal d’audit nécessitent une stratégie serveur validée.
+6. **Suppression documentaire** : corrigé côté application — suppression d’un document : journal puis fichier puis ligne, chaque échec affiché ; suppression d’un enfant : tous ses fichiers médicaux retirés du stockage et journalisés avant suppression. Le journal (`document_audit_logs`) n’a aucune cascade : il est conservé après suppression. Non vérifié en session connectée réelle.
 
 Cette passe ne constitue pas une certification de production ni une garantie « zéro bug ».
+## Réglages encore à effectuer (propriétaire)
+
+1. Lovable → Connecteurs → Lovable Cloud → permissions : passer « migrations » de « Never allow » à « Always allow ». La sécurisation du déclencheur push (secret privé chiffré + vérification serveur) est prête mais bloquée par ce réglage.
+2. Supabase → Auth → Policies : activer « Leaked password protection ».
+3. Supabase → Auth → URL Configuration : Site URL `https://parent-bliss-aide.lovable.app` + Redirect URLs.
+4. Fournir la clé service_role pour exécuter les 6 tests d’intégration connectés actuellement ignorés.
